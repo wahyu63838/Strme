@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StreamKu - Ultimate Streaming</title>
+<style>
+:root{--bg:#141414;--hd:#1f1f1f;--ac:#e11d48;--ac2:#be123c;--tx:#fff;--mu:#b3b3b3;--gr:#10b981}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:var(--bg);color:var(--tx);line-height:1.5}
+a{text-decoration:none;color:inherit}
+header{display:flex;justify-content:space-between;align-items:center;padding:15px 50px;background:var(--hd);border-bottom:1px solid #2c2c2c}
+.logo{font-size:26px;font-weight:bold;font-style:italic;color:var(--ac);cursor:pointer;user-select:none;text-shadow:0 2px 8px rgba(225,29,72,.35)}
+.search-box{display:flex;background:#111;border-radius:4px;overflow:hidden;border:1px solid #333}
+.search-box input{background:transparent;border:none;padding:10px 15px;color:#fff;width:250px;outline:none;font-size:13px}
+.search-box button{background:var(--ac);border:none;padding:10px 18px;color:#fff;cursor:pointer;font-size:14px}
+.search-box button:hover{background:var(--ac2)}
+nav{background:var(--hd);padding:10px 50px;display:flex;gap:8px;border-bottom:1px solid #222;overflow-x:auto;white-space:nowrap;align-items:center;min-height:50px}
+nav a{padding:7px 14px;font-size:13px;font-weight:bold;color:#ddd;border-radius:4px;border:1px solid #333;background:#161616;cursor:pointer}
+nav a.active,nav a:hover{background:var(--ac);color:#fff;border-color:var(--ac)}
+main{padding:25px 50px;min-height:80vh;max-width:1400px;margin:0 auto}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+/* Slot iklan Adsterra Direct Link */
+.ad-slot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:#1b1b1b;border:1px dashed #444;border-radius:5px;padding:12px 16px;margin-bottom:22px;font-size:13px;color:#ddd;cursor:pointer}
+.ad-slot:hover{border-color:var(--ac)}
+.ad-label{font-size:10px;background:#333;color:#bbb;padding:2px 6px;border-radius:3px;margin-right:8px}
+.ad-cta{background:var(--gr);color:#fff;padding:7px 14px;border-radius:4px;font-weight:bold;font-size:12px}
+.ad-grid{grid-column:1/-1;margin:6px 0 0}
+
+.player-section{display:none;margin-bottom:35px;background:#1c1c1c;border-radius:6px;overflow:hidden;border:1px solid #2e2e2e;box-shadow:0 10px 25px rgba(0,0,0,.5)}
+.player-section.active{display:block}
+.player-wrapper{position:relative;width:100%;aspect-ratio:16/9;max-height:520px;background:#000;cursor:pointer;overflow:hidden}
+.player-wrapper>img{width:100%;height:100%;object-fit:cover;opacity:.55;filter:blur(1px)}
+.player-wrapper video,.player-wrapper iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+.pc{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;z-index:5;width:90%;pointer-events:none}
+.big-play{width:74px;height:74px;background:rgba(225,29,72,.9);border:3px solid #fff;border-radius:50%;display:flex;justify-content:center;align-items:center;margin:0 auto 12px;box-shadow:0 0 25px rgba(225,29,72,.8)}
+.big-icon{width:0;height:0;border-top:14px solid transparent;border-bottom:14px solid transparent;border-left:22px solid #fff;margin-left:6px}
+.big-loader{display:none;width:38px;height:38px;border:4px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+.pstatus{font-size:14px;font-weight:bold;background:rgba(0,0,0,.65);padding:5px 14px;border-radius:20px;display:inline-block}
+.player-wrapper.loading .big-icon{display:none}
+.player-wrapper.loading .big-loader{display:block}
+.player-wrapper.playing>img,.player-wrapper.playing .pc{display:none}
+.player-details{padding:16px 20px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:15px;border-top:1px solid #2a2a2a}
+.player-details h1{font-size:17px;margin-bottom:5px}
+.pmeta{font-size:12px;color:#999;display:flex;gap:15px;flex-wrap:wrap}
+.pact{display:flex;gap:10px;flex-wrap:wrap}
+.btn{background:var(--gr);color:#fff;border:none;padding:10px 18px;border-radius:4px;font-weight:bold;font-size:13px;cursor:pointer}
+.btn.sec{background:var(--ac)}
+.btn:hover{opacity:.9}
+
+.section-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:20px;background:#222;padding:8px 15px;border-radius:4px;border-left:4px solid var(--ac)}
+.stg{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.section-header h2{font-size:14px;color:#eee}
+.pill{display:inline-flex;align-items:center;gap:6px;background:#141414;border:1px solid #333;padding:3px 9px;border-radius:20px;font-size:11px;color:#ccc;font-weight:bold}
+.dot{width:7px;height:7px;background:var(--gr);border-radius:50%;animation:blink 1.2s infinite;box-shadow:0 0 6px var(--gr)}
+@keyframes blink{50%{opacity:.35;transform:scale(.8)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.sort-select{background:#111;border:1px solid #444;color:#fff;padding:5px 10px;border-radius:3px;cursor:pointer;font-size:12px}
+
+.video-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:28px 15px}
+.card{position:relative;cursor:pointer;transition:transform .2s}
+.card:hover{transform:translateY(-3px)}
+.card.editing{cursor:default}.card.editing:hover{transform:none}
+.thumb{position:relative;width:100%;aspect-ratio:16/9;background:linear-gradient(135deg,#2a2a2a,#111);overflow:hidden;border-radius:4px;border:1px solid #262626}
+.thumb img{width:100%;height:100%;object-fit:cover;transition:transform .3s}
+.card:hover .thumb img{transform:scale(1.04)}
+.card.editing:hover .thumb img{transform:none}
+.badge{position:absolute;top:6px;left:6px;background:var(--ac);font-size:10px;font-weight:bold;padding:2px 6px;border-radius:3px;z-index:2}
+.pov{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:48px;height:48px;background:rgba(0,0,0,.65);border:2px solid rgba(255,255,255,.85);border-radius:50%;display:flex;justify-content:center;align-items:center;pointer-events:none;transition:background .2s,transform .2s;z-index:2}
+.card:hover .pov{background:rgba(225,29,72,.9);transform:translate(-50%,-50%) scale(1.1)}
+.pi{width:0;height:0;border-top:8px solid transparent;border-bottom:8px solid transparent;border-left:14px solid #fff;margin-left:4px}
+.ostats{position:absolute;bottom:0;left:0;right:0;display:flex;justify-content:space-between;padding:6px 8px;background:linear-gradient(transparent,rgba(0,0,0,.9));font-size:11px;font-weight:bold;pointer-events:none;z-index:2}
+.info{padding-top:8px;text-align:center}
+.likes{color:#ccc;font-size:11px;font-weight:bold;margin-bottom:4px}
+.title{font-size:12px;color:var(--mu);line-height:1.4;transition:color .2s}
+.card:hover .title{color:#fff}
+.del{display:none;position:absolute;top:6px;right:6px;background:#111;color:#ff4d4d;border:1px solid #ff4d4d;padding:4px 8px;border-radius:3px;font-size:11px;font-weight:bold;cursor:pointer;z-index:10}
+.edit{display:none;flex-direction:column;gap:4px;margin-top:6px}
+.edit input{background:#222;color:#fff;padding:6px;font-size:11px;text-align:center;border:1px solid #444;border-radius:2px;width:100%}
+.edit input.t{border-color:var(--ac)}.edit input.l{border-color:var(--gr)}
+.edit .row{display:flex;gap:4px}
+.card.editing .del,.card.editing .edit{display:flex}
+.card.editing .del{display:block}
+.card.editing .title,.card.editing .pov{display:none}
+.empty{grid-column:1/-1;text-align:center;color:#888;padding:50px 0;font-size:14px}
+
+.pagination{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin:45px 0 25px}
+.pagination button{background:#262626;color:#ccc;border:1px solid #333;padding:8px 14px;border-radius:4px;cursor:pointer;font-size:13px;font-weight:bold}
+.pagination button:hover:not(:disabled){background:#444;color:#fff}
+.pagination button.active{background:var(--ac);color:#fff;border-color:var(--ac)}
+.pagination button:disabled{opacity:.35;cursor:not-allowed}
+
+.extra{margin-top:30px;background:#1b1b1b;padding:18px 20px;border-radius:5px;border:1px solid #282828}
+.extra h3{font-size:13px;color:#ddd;margin-bottom:12px}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.tag{background:#111;border:1px solid #333;color:#aaa;font-size:11px;padding:5px 10px;border-radius:15px;cursor:pointer}
+.tag:hover{background:var(--ac);color:#fff;border-color:var(--ac)}
+.comments{display:flex;flex-direction:column;gap:12px;margin:10px 0}
+.cm{background:#141414;padding:10px 14px;border-radius:4px;border-left:3px solid var(--ac);font-size:12px}
+.cu{font-weight:bold;color:#fb7185;margin-bottom:3px;font-size:11px}
+.cu span{color:#666;font-weight:normal;margin-left:8px}
+.cform{display:flex;gap:8px}
+.cform input{flex:1;background:#111;border:1px solid #333;color:#fff;padding:9px;border-radius:4px;font-size:12px}
+footer{background:#111;padding:30px 20px;text-align:center;border-top:1px solid #292929;margin-top:40px}
+.fl{display:flex;justify-content:center;flex-wrap:wrap;gap:20px;margin-bottom:12px}
+.fl a{color:var(--ac);font-size:12px;font-weight:bold}
+footer p{color:#666;font-size:11px}
+
+.fab{position:fixed;bottom:20px;right:20px;display:none;flex-direction:column;gap:10px;z-index:1000}
+.fab.show{display:flex}
+.fab button{border:none;color:#fff;padding:12px 18px;border-radius:8px;cursor:pointer;font-weight:bold;box-shadow:0 4px 10px rgba(0,0,0,.5);font-size:13px}
+#fEdit{background:var(--ac)}#fAdd{background:#3498db}#fSave{background:var(--gr)}#fDl{background:#f59e0b}
+#fAdd,#fSave,#fDl{display:none}.fab.editing #fAdd,.fab.editing #fSave,.fab.editing #fDl{display:block}
+
+@media(max-width:1024px){.video-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:768px){.video-grid{grid-template-columns:repeat(2,1fr);gap:20px 10px}header,nav,main{padding-left:15px;padding-right:15px}.player-details{flex-direction:column;align-items:flex-start}.pact{width:100%}.btn{flex:1}}
+@media(max-width:480px){header{flex-direction:column;gap:12px;padding:12px}.search-box,.search-box input{width:100%}main{padding:15px 10px}.title{font-size:11px}.pov{width:38px;height:38px}.big-play{width:56px;height:56px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<script id="data-situs">
+window.DATA_HEADER={"text":"STREAMKU"};
+window.DATA_MENU=["Film Pendek","Tutorial","Musik","Vlog","Trailer"];
+window.DATA_VIDEO=[
+{"gambar":"https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=600&q=80","judul":"Perjalanan Senja di Kaki Gunung - Film Pendek Dokumenter","views":"51K","durasi":"02:14","likes":"98%","kategori":"Film Pendek","link":""},
+{"gambar":"https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=600&q=80","judul":"Belajar HTML & CSS dari Nol untuk Pemula","views":"81K","durasi":"17:16","likes":"99%","kategori":"Tutorial","link":""},
+{"gambar":"https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=600&q=80","judul":"Akustik Santai Pagi Hari - Playlist Instrumental","views":"76K","durasi":"09:01","likes":"97%","kategori":"Musik","link":""},
+{"gambar":"https://images.unsplash.com/photo-1501785888041-af3ef285b470?w=600&q=80","judul":"Vlog Camping Tepi Danau: Tiga Hari Tanpa Sinyal","views":"71K","durasi":"10:01","likes":"96%","kategori":"Vlog","link":""},
+{"gambar":"https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=600&q=80","judul":"Trailer Resmi: Petualangan di Ujung Cakrawala","views":"56K","durasi":"01:34","likes":"95%","kategori":"Trailer","link":""},
+{"gambar":"https://images.unsplash.com/photo-1472214103451-9374bd1c798e?w=600&q=80","judul":"Film Pendek: Surat dari Desa Seberang","views":"81K","durasi":"14:55","likes":"99%","kategori":"Film Pendek","link":""},
+{"gambar":"https://images.unsplash.com/photo-1518837695005-2083093ee35b?w=600&q=80","judul":"Tutorial Editing Video Gratis di Ponsel","views":"69K","durasi":"12:07","likes":"98%","kategori":"Tutorial","link":""},
+{"gambar":"https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=600&q=80","judul":"Lagu Santai untuk Belajar dan Bekerja","views":"81K","durasi":"05:32","likes":"97%","kategori":"Musik","link":""},
+{"gambar":"https://images.unsplash.com/photo-1493246507139-91e8fad9978e?w=600&q=80","judul":"Vlog Pendakian Pertama: Persiapan dan Tips","views":"44K","durasi":"11:20","likes":"96%","kategori":"Vlog","link":""},
+{"gambar":"https://images.unsplash.com/photo-1433086966358-54859d0ed716?w=600&q=80","judul":"Trailer Serial Dokumenter Air Terjun Nusantara","views":"38K","durasi":"02:48","likes":"94%","kategori":"Trailer","link":""},
+{"gambar":"https://images.unsplash.com/photo-1426604966848-d7adac402bff?w=600&q=80","judul":"Tutorial JavaScript: Bikin Aplikasi To-Do List","views":"92K","durasi":"21:03","likes":"99%","kategori":"Tutorial","link":""},
+{"gambar":"https://images.unsplash.com/photo-1447752875215-b2761acb3c5d?w=600&q=80","judul":"Film Pendek: Jalan Pulang di Tengah Hutan","views":"63K","durasi":"08:40","likes":"97%","kategori":"Film Pendek","link":""}
+];
+</script>
+</head>
+<body>
+
+<header>
+  <div class="logo" id="logo" tabindex="0"></div>
+  <div class="search-box">
+    <input type="text" id="cari" placeholder="Cari video..." aria-label="Cari video">
+    <button id="btnCari" aria-label="Cari">🔍</button>
+  </div>
+</header>
+
+<nav id="menu"></nav>
+
+<main>
+  <!-- IKLAN 1: banner teks di atas konten -->
+  <a class="ad-slot" data-ad rel="sponsored noopener" tabindex="0"><span><span class="ad-label">IKLAN</span>Penawaran spesial untuk pengunjung hari ini</span><span class="ad-cta">Lihat</span></a>
+
+  <section class="player-section" id="player">
+    <div class="player-wrapper" id="pw">
+      <img id="pImg" alt="">
+      <div class="pc"><div class="big-play"><div class="big-icon"></div><div class="big-loader"></div></div><span class="pstatus" id="pStatus">Klik untuk memutar</span></div>
+    </div>
+    <div class="player-details">
+      <div><h1 id="pTitle"></h1><div class="pmeta" id="pMeta"></div></div>
+      <div class="pact">
+        <button class="btn" id="btnDl">⬇ Download</button>
+        <button class="btn sec" id="btnShare">🔗 Bagikan</button>
+        <button class="btn sec" id="btnClose">✕ Tutup</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-header">
+    <div class="stg">
+      <h2 id="sTitle">Video Terbaru</h2>
+      <span class="pill"><span class="dot"></span><span id="online">0</span> online</span>
+    </div>
+    <select class="sort-select" id="sort" aria-label="Urutkan">
+      <option value="default">Urutan Awal</option>
+      <option value="views">Paling Banyak Ditonton</option>
+      <option value="durasi">Durasi Terpanjang</option>
+      <option value="judul">Judul A-Z</option>
+    </select>
+  </div>
+
+  <div class="video-grid" id="grid"></div>
+  <div class="pagination" id="pager"></div>
+
+  <div class="extra">
+    <h3>Tag Populer</h3>
+    <div class="tags" id="tags"></div>
+  </div>
+
+  <div class="extra">
+    <h3>Komentar</h3>
+    <div class="comments" id="comments"></div>
+    <div class="cform"><input id="cmIn" placeholder="Tulis komentar..." aria-label="Komentar"><button class="btn" id="cmBtn">Kirim</button></div>
+  </div>
+
+  <!-- IKLAN 2: sebelum footer -->
+  <a class="ad-slot" data-ad rel="sponsored noopener" style="margin-top:30px" tabindex="0"><span><span class="ad-label">IKLAN</span>Dukung situs ini dengan mengunjungi sponsor kami</span><span class="ad-cta">Kunjungi</span></a>
+</main>
+
+<footer>
+  <div class="fl"><a href="#">Tentang</a><a href="#">Kontak</a><a href="#">Kebijakan Privasi</a><a href="#" data-ad>Sponsor</a></div>
+  <p>&copy; <span id="yr"></span> StreamKu. Semua hak dilindungi.</p>
+</footer>
+
+<div class="fab" id="fab">
+  <button id="fAdd">+ Tambah Video</button>
+  <button id="fSave">💾 Simpan</button>
+  <button id="fDl">⬇ Unduh HTML</button>
+  <button id="fEdit">✏ Mode Edit</button>
+</div>
+
+<script>
+/* ===== KONFIGURASI ===== */
+// Ganti dengan Direct Link dari dashboard Adsterra (Websites > Direct Link)
+const ADSTERRA_LINK = "https://GANTI-DENGAN-DIRECTLINK-ADSTERRA-ANDA";
+const AD_COOLDOWN_MENIT = 3;     // jeda antar iklan agar pengunjung tidak terganggu
+const ADMIN_PASS = "admin123";   // ganti password admin
+const PER_PAGE = 8;
+/* ======================= */
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+
+let videos = store.get('streamku_videos') || window.DATA_VIDEO.slice();
+const menu = window.DATA_MENU;
+let st = { cat:'Semua', q:'', sort:'default', page:1, editing:false, cur:-1 };
+
+/* ----- Iklan Direct Link ----- */
+function iklanAktif(){ return ADSTERRA_LINK && !ADSTERRA_LINK.includes('GANTI'); }
+function bukaIklan(paksa){
+  if(!iklanAktif()) return false;
+  const last = +(store.get('streamku_adlast') || 0);
+  if(!paksa && Date.now() - last < AD_COOLDOWN_MENIT * 60000) return false;
+  store.set('streamku_adlast', Date.now());
+  window.open(ADSTERRA_LINK, '_blank', 'noopener');
+  return true;
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-ad]');
+  if(a){ e.preventDefault(); if(!bukaIklan(true)) alert('Isi ADSTERRA_LINK terlebih dahulu.'); }
+});
+
+/* ----- Util ----- */
+const angka = v => { const n = parseFloat(v) || 0; return /m/i.test(v) ? n*1e6 : /k/i.test(v) ? n*1e3 : n; };
+const detik = d => String(d).split(':').reduce((a,b) => a*60 + (+b||0), 0);
+
+function daftar(){
+  let l = videos.map((v,i) => ({v,i}));
+  if(st.cat !== 'Semua') l = l.filter(x => x.v.kategori === st.cat);
+  if(st.q) l = l.filter(x => x.v.judul.toLowerCase().includes(st.q));
+  if(st.sort === 'views') l.sort((a,b) => angka(b.v.views) - angka(a.v.views));
+  if(st.sort === 'durasi') l.sort((a,b) => detik(b.v.durasi) - detik(a.v.durasi));
+  if(st.sort === 'judul') l.sort((a,b) => a.v.judul.localeCompare(b.v.judul));
+  return l;
+}
+
+/* ----- Render ----- */
+function renderMenu(){
+  $('#menu').innerHTML = ['Semua', ...menu].map(m => `<a class="${m===st.cat?'active':''}" data-cat="${esc(m)}" tabindex="0">${esc(m)}</a>`).join('');
+}
+function renderGrid(){
+  const l = daftar(), pages = Math.max(1, Math.ceil(l.length / PER_PAGE));
+  if(st.page > pages) st.page = pages;
+  const items = l.slice((st.page-1)*PER_PAGE, st.page*PER_PAGE);
+  $('#sTitle').textContent = st.cat === 'Semua' ? 'Video Terbaru' : st.cat;
+  let h = items.map(({v,i}) => `
+  <div class="card ${st.editing?'editing':''}" data-i="${i}">
+    <div class="thumb"><span class="badge">HD</span>
+      <img src="${esc(v.gambar)}" alt="" loading="lazy" onerror="this.style.display='none'">
+      <div class="pov"><div class="pi"></div></div>
+      <div class="ostats"><span>👁 ${esc(v.views)}</span><span>${esc(v.durasi)}</span></div>
+      <button class="del" data-del="${i}">Hapus</button>
+    </div>
+    <div class="info"><div class="likes">👍 ${esc(v.likes)}</div><div class="title">${esc(v.judul)}</div>
+      <div class="edit">
+        <input class="t" data-f="judul" value="${esc(v.judul)}" placeholder="Judul">
+        <input class="l" data-f="link" value="${esc(v.link)}" placeholder="Link video (mp4 / YouTube)">
+        <input data-f="gambar" value="${esc(v.gambar)}" placeholder="URL gambar">
+        <input data-f="kategori" value="${esc(v.kategori)}" placeholder="Kategori">
+        <div class="row"><input data-f="views" value="${esc(v.views)}" placeholder="Views"><input data-f="durasi" value="${esc(v.durasi)}" placeholder="Durasi"></div>
+      </div>
+    </div>
+  </div>`).join('');
+  if(!items.length) h = '<div class="empty">Tidak ada video ditemukan.</div>';
+  else h += `<a class="ad-slot ad-grid" data-ad rel="sponsored noopener" tabindex="0"><span><span class="ad-label">IKLAN</span>Rekomendasi sponsor untuk Anda</span><span class="ad-cta">Buka</span></a>`; // IKLAN 3: di dalam grid
+  $('#grid').innerHTML = h;
+  renderPager(pages);
+}
+function renderPager(pages){
+  if(pages <= 1){ $('#pager').innerHTML = ''; return; }
+  let h = `<button data-p="${st.page-1}" ${st.page===1?'disabled':''}>«</button>`;
+  for(let p=1;p<=pages;p++) h += `<button data-p="${p}" class="${p===st.page?'active':''}">${p}</button>`;
+  h += `<button data-p="${st.page+1}" ${st.page===pages?'disabled':''}>»</button>`;
+  $('#pager').innerHTML = h;
+}
+function renderTags(){
+  $('#tags').innerHTML = [...menu, 'HD', 'Terbaru', 'Populer', 'Gratis'].map(t => `<span class="tag" data-tag="${esc(t)}">#${esc(t)}</span>`).join('');
+}
+const komen = [
+  ['Rina','Videonya bagus, kualitasnya jernih.','2 jam lalu'],
+  ['Dimas','Mantap, ditunggu video berikutnya!','5 jam lalu'],
+  ['Sari','Tutorialnya mudah dipahami, terima kasih.','1 hari lalu']
+];
+function renderKomen(){
+  $('#comments').innerHTML = komen.map(c => `<div class="cm"><div class="cu">${esc(c[0])}<span>${esc(c[2])}</span></div><div>${esc(c[1])}</div></div>`).join('');
+}
+
+/* ----- Player ----- */
+function bukaPlayer(i){
+  const v = videos[i]; st.cur = i;
+  const pw = $('#pw');
+  pw.classList.remove('loading','playing');
+  pw.querySelectorAll('video,iframe').forEach(n => n.remove());
+  $('#pImg').src = v.gambar;
+  $('#pTitle').textContent = v.judul;
+  $('#pMeta').innerHTML = `<span>👁 ${esc(v.views)}</span><span>⏱ ${esc(v.durasi)}</span><span>👍 ${esc(v.likes)}</span><span>📁 ${esc(v.kategori)}</span>`;
+  $('#pStatus').textContent = 'Klik untuk memutar';
+  $('#player').classList.add('active');
+  $('#player').scrollIntoView({behavior:'smooth', block:'start'});
+}
+function putar(){
+  const v = videos[st.cur]; if(!v) return;
+  const pw = $('#pw');
+  if(pw.classList.contains('loading') || pw.classList.contains('playing')) return;
+  bukaIklan(false); // IKLAN 4: saat tombol play ditekan (dibatasi cooldown)
+  pw.classList.add('loading'); $('#pStatus').textContent = 'Memuat video...';
+  setTimeout(() => {
+    pw.classList.remove('loading');
+    const l = (v.link || '').trim();
+    if(!l){ $('#pStatus').textContent = 'Link video belum diisi'; return; }
+    const yt = l.match(/(?:youtu\.be\/|v=|embed\/)([\w-]{11})/);
+    let el;
+    if(yt){ el = document.createElement('iframe'); el.src = 'https://www.youtube.com/embed/' + yt[1] + '?autoplay=1'; el.allow = 'autoplay; fullscreen'; el.allowFullscreen = true; }
+    else if(/\.(mp4|webm|ogg)(\?|$)/i.test(l)){ el = document.createElement('video'); el.src = l; el.controls = true; el.autoplay = true; el.playsInline = true; }
+    else { window.open(l, '_blank', 'noopener'); $('#pStatus').textContent = 'Dibuka di tab baru'; return; }
+    pw.appendChild(el); pw.classList.add('playing');
+  }, 1800);
+}
+
+/* ----- Event ----- */
+$('#grid').addEventListener('click', e => {
+  const d = e.target.closest('[data-del]');
+  if(d){ if(confirm('Hapus video ini?')){ videos.splice(+d.dataset.del, 1); renderGrid(); } return; }
+  if(st.editing || e.target.closest('.ad-slot')) return;
+  const c = e.target.closest('.card'); if(c) bukaPlayer(+c.dataset.i);
+});
+$('#grid').addEventListener('input', e => {
+  const f = e.target.dataset.f, c = e.target.closest('.card'); if(!f || !c) return;
+  const i = +c.dataset.i; videos[i][f] = e.target.value;
+  if(f === 'gambar'){ const im = c.querySelector('.thumb img'); im.style.display = ''; im.src = e.target.value; }
+});
+$('#menu').addEventListener('click', e => { const a = e.target.closest('[data-cat]'); if(!a) return; st.cat = a.dataset.cat; st.page = 1; renderMenu(); renderGrid(); });
+$('#pager').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if(!b || b.disabled) return; st.page = +b.dataset.p; renderGrid(); window.scrollTo({top:0, behavior:'smooth'}); });
+$('#tags').addEventListener('click', e => { const t = e.target.closest('[data-tag]'); if(!t) return; const k = t.dataset.tag; if(menu.includes(k)){ st.cat = k; st.q = ''; $('#cari').value = ''; renderMenu(); } else { st.cat = 'Semua'; renderMenu(); } st.page = 1; renderGrid(); });
+$('#cari').addEventListener('input', e => { st.q = e.target.value.trim().toLowerCase(); st.page = 1; renderGrid(); });
+$('#sort').addEventListener('change', e => { st.sort = e.target.value; st.page = 1; renderGrid(); });
+$('#logo').addEventListener('click', () => { st = {...st, cat:'Semua', q:'', sort:'default', page:1}; $('#cari').value = ''; $('#sort').value = 'default'; renderMenu(); renderGrid(); });
+$('#pw').addEventListener('click', putar);
+$('#btnClose').addEventListener('click', () => { $('#player').classList.remove('active'); $('#pw').querySelectorAll('video,iframe').forEach(n => n.remove()); });
+$('#btnDl').addEventListener('click', () => { const v = videos[st.cur]; bukaIklan(true); /* IKLAN 5: tombol download */ if(v && v.link) setTimeout(() => window.open(v.link, '_blank', 'noopener'), 300); });
+$('#btnShare').addEventListener('click', () => { (navigator.clipboard ? navigator.clipboard.writeText(location.href) : Promise.reject()).then(() => alert('Tautan disalin.')).catch(() => alert(location.href)); });
+$('#cmBtn').addEventListener('click', () => { const t = $('#cmIn').value.trim(); if(!t) return; komen.unshift(['Anda', t, 'Baru saja']); $('#cmIn').value = ''; renderKomen(); });
+
+/* ----- Admin ----- */
+$('#btnCari').addEventListener('click', () => {
+  if($('#cari').value.trim().toLowerCase() === 'admin'){
+    if(prompt('Password admin:') === ADMIN_PASS){ $('#fab').classList.add('show'); $('#cari').value = ''; st.q = ''; renderGrid(); }
+    else alert('Password salah.');
+  }
+});
+$('#fEdit').addEventListener('click', () => { st.editing = !st.editing; $('#fab').classList.toggle('editing', st.editing); $('#fEdit').textContent = st.editing ? '✔ Selesai Edit' : '✏ Mode Edit'; renderGrid(); });
+$('#fAdd').addEventListener('click', () => { videos.unshift({gambar:'', judul:'Judul video baru', views:'0', durasi:'00:00', likes:'100%', kategori: menu[0], link:''}); st.cat = 'Semua'; st.q = ''; st.page = 1; renderMenu(); renderGrid(); });
+$('#fSave').addEventListener('click', () => { store.set('streamku_videos', videos); alert('Tersimpan di browser ini.'); });
+$('#fDl').addEventListener('click', () => {
+  const doc = document.documentElement.cloneNode(true);
+  doc.querySelector('#data-situs').textContent = '\nwindow.DATA_HEADER=' + JSON.stringify(window.DATA_HEADER) + ';\nwindow.DATA_MENU=' + JSON.stringify(menu) + ';\nwindow.DATA_VIDEO=' + JSON.stringify(videos, null, 1) + ';\n';
+  ['#menu','#grid','#pager','#tags','#comments'].forEach(s => { doc.querySelector(s).innerHTML = ''; });
+  doc.querySelector('#fab').className = 'fab';
+  const blob = new Blob(['<!DOCTYPE html>\n' + doc.outerHTML], {type:'text/html'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'index.html'; a.click(); URL.revokeObjectURL(a.href);
+});
+
+/* ----- Init ----- */
+$('#logo').textContent = window.DATA_HEADER.text;
+$('#yr').textContent = new Date().getFullYear();
+let on = 800 + Math.floor(Math.random() * 400);
+$('#online').textContent = on;
+setInterval(() => { on = Math.max(500, on + Math.floor(Math.random() * 21) - 10); $('#online').textContent = on; }, 4000);
+renderMenu(); renderGrid(); renderTags(); renderKomen();
+</script>
+</body>
+</html>
